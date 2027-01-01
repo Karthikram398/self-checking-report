@@ -1,18 +1,14 @@
 # Self-Checking Report
 
-A weekly A/B test report that stops when the data looks wrong. Code writes every number. The AI only points to lines in the team's log and suggests a question.
+A grocery team is deciding whether to expand its “Buy Again” shelf. Enough shoppers use it to meet the goal, but the page takes longer to load. **I’d pause the rollout.** The team agreed to accept at most 100 ms of extra wait. The gap is 143 ms.
 
-(An A/B test shows two versions of something to two groups of people and compares what they do.)
+I built this weekly A/B report to help an experiment owner decide what to investigate before the next rollout. Python checks the export, calculates the metrics and writes the verdict. An optional local model suggests where to look in the team log. If it fails, the team still gets the same numbers and verdict.
 
-**In short**
-
-- **The problem:** AI can write a weekly report that reads well. If one number is wrong, or the data is a week old, the team makes a decision on it anyway.
-- **What I built:** Python checks the data, does the maths and writes the verdict. A model on my Mac then reads the team's log and points to what might be worth a look.
-- **What I learned:** in my first version the AI wrote the summary and my checks passed 39 of 40. A reviewer then wrote 25 misleading sentences, and 24 got through. So I took the summary away from the AI.
+This is a prototype with fictional data. You can [replay the decision](#when-a-smaller-gap-misleads) without a model or [see how the AI failed](#what-went-wrong-on-the-way).
 
 ![Workflow. Daily numbers come in. If there isn't a full, fresh week, there's no report and it says why. Otherwise Python writes the numbers and the verdict, a local model reads the team log, and the report goes out. If the model is off, the report still goes out.](docs/workflow.png)
 
-## Try it in a second
+## Run the sample
 
 You need Python 3.10 or newer. There is nothing to install.
 
@@ -22,7 +18,7 @@ cd self-checking-report
 python3 demo.py
 ```
 
-The demo is about a made-up grocery app. Half the visitors see a new "Buy Again" shelf and half don't. This is the top of the report:
+Half the visitors see the shelf. The others are the control group. The report opens with this decision.
 
 > **Stop and look.**
 >
@@ -34,6 +30,20 @@ The page load gap is how much slower the page is for people who see the shelf. M
 Further down, the report points to a line in the team's log from that week: "Switched the shelf to larger product photos."
 
 The demo also shows what happens with no new data, a broken export, and the model switched off. I wrote the model's replies in the demo by hand. Everything else is the real code.
+
+## When a smaller gap misleads
+
+Suppose the load time gap falls below 100 ms. Did we fix the shelf? Run `python3 guardrails.py` to change one group at a time. Each scenario adjusts the final week of the [same sample](sample/daily.csv) in memory and uses the report’s real [decision rules](selfcheck/facts.py).
+
+| Scenario | Shelf mean | Gap | Original plan | With 1,200 ms budget |
+| --- | ---: | ---: | --- | --- |
+| Original sample | 1,228 ms | 143 ms | Stop and look | Stop and look |
+| Shelf faster | 1,168 ms | 83 ms | On track | On track |
+| Control slower | 1,228 ms | 83 ms | On track | Stop and look |
+
+Both changes close the gap by 60 ms. In the last row, the average wait for shoppers with the shelf stays the same. I’d investigate the slowdown in the control group before resuming the rollout.
+
+The last column adds an illustrative ceiling on average load time for visitors with the shelf. It leaves the [original plan](sample/experiment.json) unchanged. For a real test, agree on a budget before launch and check slow devices separately. A visitor-weighted mean can hide long waits on older phones. “On track” only means the configured checks passed.
 
 ## How it works
 
@@ -59,14 +69,20 @@ Python already had the numbers, so it could write the sentences too.
 | Two weeks where no line fits | Picked something anyway, 15 times out of 20 |
 | One week with no problem to explain | Correctly picked nothing, 10 out of 10 |
 
-It's good at finding the right line and bad at saying "nothing here". Early on it kept blaming "Free delivery weekend announced to everyone". News that reached both groups can't explain a difference between them. I added that rule, which fixed most of it. But it still blames a server fault that slowed the app for everyone. So the report warns you, right under the pick.
+In these examples, the model found the relevant line but often guessed when no line fit. Early on it kept blaming "Free delivery weekend announced to everyone". A shared event alone gives little reason to blame it for the gap unless the groups reacted differently. I added that rule, which fixed most of it. But it still blames a server fault that slowed the app for everyone. So the report warns you, right under the pick.
 
 **A second review broke the data checks.** If an export stayed broken for more than a week, my "suddenly zero" check got used to the zeros and the report said "On track". That's fixed, and it's now one of the tests.
+
+## How I’d test this with a team
+
+I’d give experiment owners different, previously unseen reports to triage, alternating between the table alone and the same format with a log suggestion. Balance difficulty across the two versions. Include longer logs, unrelated incidents and weeks with no useful lead. Have a second reviewer mark plausible next checks before showing anyone the model output.
+
+Measure time to a defensible next check, wrong rollout recommendations and false leads on weeks with no relevant entry. Include cases where a reviewer never finds a useful lead. If the suggestion saves time but sends more people down the wrong path, keep the table and turn suggestions off. I haven’t run this pilot.
 
 ## Alternatives I thought about
 
 - **Let the AI do the whole report.** It's less code, but then someone has to check every number and every sentence.
-- **Use no AI at all.** That works, and it's what you get when the model is off. The model saves you from reading the whole log, which matters more when the log is long.
+- **Use no AI at all.** That works, and it's what you get when the model is off. A useful suggestion might save reading time on long logs. The pilot would test that.
 
 ## What it doesn't do
 
@@ -129,5 +145,6 @@ Carl Vellotti's [skill-automation-demo](https://github.com/carlvellotti/skill-au
 | [selfcheck/data.py](selfcheck/data.py) | Decides if there's anything to report |
 | [selfcheck/facts.py](selfcheck/facts.py) | Maths, verdict and every sentence with a number |
 | [selfcheck/reader.py](selfcheck/reader.py) | What the model is asked, and the checks on its reply |
+| [guardrails.py](guardrails.py) | Replays two ways to close the same load time gap |
 | [trials.py](trials.py) | The nine-week test |
-| [tests/](tests/test_report.py) | 25 tests. Run them with `python3 -m unittest discover -s tests` |
+| [tests/](tests/test_report.py) | Run the tests with `python3 -m unittest discover -s tests` |

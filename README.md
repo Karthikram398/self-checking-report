@@ -61,7 +61,7 @@ Python already had the numbers, so it could write the sentences too.
 
 It's good at finding the right line and bad at saying "nothing here". Early on it kept blaming "Free delivery weekend announced to everyone". News that reached both groups can't explain a difference between them. I added that rule, which fixed most of it. But it still blames a server fault that slowed the app for everyone. So the report warns you, right under the pick.
 
-**A second review broke the data checks.** If an export stayed broken for more than a week, my "suddenly zero" check got used to the zeros and the report said "On track". That's fixed, and every case the reviewers broke is now a test.
+**A second review broke the data checks.** If an export stayed broken for more than a week, my "suddenly zero" check got used to the zeros and the report said "On track". That's fixed, and it's now one of the tests.
 
 ## Alternatives I thought about
 
@@ -74,6 +74,7 @@ It's good at finding the right line and bad at saying "nothing here". Early on i
 - **Nobody checks the question.** Digits and most number words are blocked, and that's all.
 - **It can't spot every bad export.** It catches zeros, missing days and days with far too few visitors. A wrong number that looks normal gets through.
 - **The nine weeks are made up, with three or four log lines each, and the ten runs are often alike.** A real log is longer and messier. `python3 trials.py` runs the same test on your model.
+- **Two tests with nearly the same name can clash.** "Checkout test" and "Checkout: test!" would share a folder.
 - **I've run it by hand, not on a schedule yet.**
 
 ## Use it on your own test

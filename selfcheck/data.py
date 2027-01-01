@@ -66,11 +66,16 @@ def load_plan(path) -> dict:
 
 def load_days(path, plan: dict) -> dict:
     """{(date, group): {column: number}} for every row in the CSV."""
+    return parse_days(io.StringIO(read_text(path, "data")), plan)
+
+
+def parse_days(stream, plan: dict) -> dict:
+    """Validate a canonical CSV stream, including rows normalized by an adapter."""
     columns = ["visitors"] + sorted({m["column"] for m in plan["metrics"]} - {"visitors"})
     rates = {m["column"] for m in plan["metrics"] if m["type"] == "rate"}
     groups = {plan["test_group"], plan["control_group"]}
     rows = {}
-    reader = csv.DictReader(io.StringIO(read_text(path, "data")))
+    reader = csv.DictReader(stream)
     try:
         missing = [c for c in ["date", "group", *columns] if c not in (reader.fieldnames or [])]
         if missing:
@@ -95,7 +100,7 @@ def load_days(path, plan: dict) -> dict:
                 raise Stop(f"{day} appears twice for the {row['group']} group.")
             rows[(day, row["group"])] = values
     except csv.Error as exc:
-        raise Stop(f"Can't read the data {path}. Save it again as CSV UTF-8.") from exc
+        raise Stop(f"Can't read the data. Save it again as CSV UTF-8.") from exc
     if not rows:
         raise Stop("The data file is empty.")
     return rows

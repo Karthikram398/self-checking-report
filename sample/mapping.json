@@ -1,0 +1,13 @@
+{
+  "experiment_id": "buy-again-v1",
+  "columns": {
+    "date": "day_utc",
+    "group": "arm",
+    "visitors": "audience",
+    "shelf_adds": "adds",
+    "orders": "conversions",
+    "load_ms": "avg_ms",
+    "support_contacts": "contacts"
+  },
+  "groups": {"A": "no shelf", "B": "shelf"}
+}

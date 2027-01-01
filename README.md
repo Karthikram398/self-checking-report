@@ -31,6 +31,20 @@ Further down, the report points to a line in the team's log from that week: "Swi
 
 The demo also shows what happens with no new data, a broken export, and the model switched off. I wrote the model's replies in the demo by hand. Everything else is the real code.
 
+## Try a different export
+
+What happens if a second team calls the test group B and their visitor column `audience`? I put those choices in a [mapping file](sample/mapping.json). The [adapter](selfcheck/import_week.py) reads a [fictional partner export](sample/export.csv) and hands the normalized rows to the same checks and report calculations. The numbers should match the sample above. This path never starts a model or contacts a service.
+
+From the repository root, run this command twice.
+
+```sh
+python3 -m selfcheck.import_week --plan sample/experiment.json --mapping sample/mapping.json --export sample/export.csv --as-of 2026-12-21 --out reports/import
+```
+
+The first run writes `reports/import/buy-again-v1/2026-12-20.md`. The second says **Already current**. Change the inputs for that week and the adapter stops before overwriting the report, even if rounding would hide the change. I chose to require a reviewer for corrections because a team may already be acting on the earlier version.
+
+See the [export contract and recovery guide](docs/exports.md) for the setup and failure cases. The [tests](tests/test_import_week.py) exercise a duplicate delivery, two simultaneous imports, malformed rows and an interrupted write. This is a local integration tested on synthetic data. I haven’t deployed it with an outside team.
+
 ## When a smaller gap misleads
 
 Suppose the load time gap falls below 100 ms. Did we fix the shelf? Run `python3 guardrails.py` to change one group at a time. Each scenario adjusts the final week of the [same sample](sample/daily.csv) in memory and uses the report’s real [decision rules](selfcheck/facts.py).
